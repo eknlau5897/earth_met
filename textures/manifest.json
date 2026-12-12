@@ -1,1 +1,1 @@
-{"cycle": "2026-12-11 00:00", "models": ["gfs", "ifs", "aifs"], "levels": ["10m", "925hPa", "850hPa", "700hPa", "500hPa", "200hPa"], "lonRange": [0.0, 360.0], "updatedAt": "2026-12-11T11:55:34.858455+00:00"}
+{"cycle": "2026-12-12 00:00", "models": ["gfs", "ifs", "aifs"], "levels": ["10m", "925hPa", "850hPa", "700hPa", "500hPa", "200hPa"], "lonRange": [0.0, 360.0], "updatedAt": "2026-12-12T08:40:22.959886+00:00"}
