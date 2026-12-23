@@ -364,31 +364,38 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
 
-    function getWindColor0to100kts(kts) {
-      const norm = Math.min(Math.max(kts / 100.0, 0.0), 1.0);
-      const stops = [
-        { pos: 0.00, r: 50,  g: 0,   b: 100 },
-        { pos: 0.15, r: 0,   g: 0,   b: 255 },
-        { pos: 0.30, r: 0,   g: 170, b: 255 },
-        { pos: 0.45, r: 0,   g: 255, b: 0   },
-        { pos: 0.60, r: 255, g: 255, b: 0   },
-        { pos: 0.75, r: 255, g: 127, b: 0   },
-        { pos: 0.90, r: 255, g: 0,   b: 0   },
-        { pos: 1.00, r: 255, g: 0,   b: 255 }
-      ];
+    function getWindColorFromScale(kts) {
+  const maxKts = 100; // change if your scale goes higher (e.g. 120 or 140)
+  const clamped = Math.min(Math.max(kts, 0), maxKts);
 
-      for (let i = 0; i < stops.length - 1; i++) {
-        if (norm >= stops[i].pos && norm <= stops[i+1].pos) {
-          const t = (norm - stops[i].pos) / (stops[i+1].pos - stops[i].pos);
-          return {
-            r: Math.round(stops[i].r + t * (stops[i+1].r - stops[i].r)),
-            g: Math.round(stops[i].g + t * (stops[i+1].g - stops[i].g)),
-            b: Math.round(stops[i].b + t * (stops[i+1].b - stops[i].b))
-          };
-        }
-      }
-      return { r: 255, g: 0, b: 255 };
+  // [knots, r, g, b] — adjust RGB values to match your palette
+  const stops = [
+    [0,   50,  0,   100],
+    [5,   30,  20,  160],
+    [10,  0,   90,  255],
+    [20,  0,   190, 255],
+    [30,  0,   230, 120],
+    [50,  255, 230, 0],
+    [70,  255, 110, 0],
+    [100, 255, 0,   180]
+  ];
+
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [k0, r0, g0, b0] = stops[i];
+    const [k1, r1, g1, b1] = stops[i + 1];
+    if (clamped >= k0 && clamped <= k1) {
+      const t = (clamped - k0) / (k1 - k0 || 1);
+      return {
+        r: Math.round(r0 + t * (r1 - r0)),
+        g: Math.round(g0 + t * (g1 - g0)),
+        b: Math.round(b0 + t * (b1 - b0))
+      };
     }
+  }
+  const last = stops[stops.length - 1];
+  return { r: last[1], g: last[2], b: last[3] };
+}
+
 
     function sampleSyntheticWind(latDeg, lonDeg) {
       const u = Math.sin((latDeg * Math.PI) / 180.0 * 0.5) * 25.0 + Math.cos((lonDeg * Math.PI) / 180.0 * 0.2) * 15.0;
