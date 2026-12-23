@@ -28,10 +28,10 @@ TARGET_LATS = np.linspace(90.0, -90.0, 256, endpoint=True)
 
 WINDY_STOPS = [
     (0.00, np.array([50, 0, 100])),   # 0 kts: Deep Purple
-    (0.05, np.array([0, 0, 255])),    # 15 kts: Blue
-    (0.10, np.array([0, 170, 255])),  # 30 kts: Cyan
-    (0.2, np.array([0, 255, 0])),    # 45 kts: Green
-    (0.3, np.array([255, 255, 0])),  # 60 kts: Yellow
+    (0.1, np.array([0, 0, 255])),    # 15 kts: Blue
+    (0.2, np.array([0, 170, 255])),  # 30 kts: Cyan
+    (0.3, np.array([0, 255, 0])),    # 45 kts: Green
+    (0.4, np.array([255, 255, 0])),  # 60 kts: Yellow
     (0.5, np.array([255, 127, 0])),  # 75 kts: Orange
     (0.7, np.array([255, 0, 0])),    # 90 kts: Red
     (1.00, np.array([255, 0, 255]))   # 100+ kts: Magenta
