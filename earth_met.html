@@ -51,7 +51,7 @@
     #toggle-ui-btn:active {
       transform: scale(0.96);
     }
-    
+
     /* Control Panel */
     #ui-panel {
       position: absolute;
@@ -160,7 +160,7 @@
     .time-label { color: #94a3b8; }
     .time-value { color: #38bdf8; font-weight: 600; font-family: monospace; }
 
-    /* Color Scale Legend */
+    /* Color Scale Legend (0, 5, 10, 20, 30, 50, 70, 100+ kts) */
     .color-scale-container {
       margin-top: 10px;
       padding-top: 8px;
@@ -172,14 +172,14 @@
       border-radius: 4px;
       background: linear-gradient(
         to right,
-        #320064 0%,    /* 0 kts - Deep Purple */
-        #0000ff 5%,   /* 15 kts - Blue */
-        #00aaff 10%,   /* 30 kts - Cyan */
-        #00ff00 20%,   /* 45 kts - Green */
-        #ffff00 30%,   /* 60 kts - Yellow */
-        #ff7f00 50%,   /* 75 kts - Orange */
-        #ff0000 70%,   /* 90 kts - Red */
-        #ff00ff 100%   /* 100+ kts - Magenta */
+        #320064 0%,    /* 0 kts */
+        #1e14a0 5%,    /* 5 kts */
+        #005aff 10%,   /* 10 kts */
+        #00beff 20%,   /* 20 kts */
+        #00e678 30%,   /* 30 kts */
+        #ffe600 50%,   /* 50 kts */
+        #ff6e00 70%,   /* 70 kts */
+        #ff00b4 100%   /* 100+ kts */
       );
       box-shadow: inset 0 0 2px rgba(0,0,0,0.5);
     }
@@ -249,7 +249,6 @@
 <body>
   <div id="canvas-container"></div>
 
-  <!-- Toggle Options Button -->
   <button id="toggle-ui-btn">⚙ Options</button>
 
   <div id="wind-popup">
@@ -260,7 +259,7 @@
 
   <div id="ui-panel">
     <h2>Earth Met 3D</h2>
-    
+
     <div class="control-group">
       <label for="modelSelect">Model</label>
       <select id="modelSelect">
@@ -285,7 +284,7 @@
     <div class="control-group">
       <label>Forecast Step <span id="fxxVal" class="slider-val">+000h</span></label>
       <input type="range" id="fxxSlider" min="0" max="240" step="6" value="0">
-      
+
       <div class="time-info">
         <div class="time-row">
           <span class="time-label">Run Cycle:</span>
@@ -323,10 +322,12 @@
       <div class="color-scale-bar"></div>
       <div class="color-scale-labels">
         <span>0</span>
+        <span>5</span>
+        <span>10</span>
         <span>20</span>
-        <span>40</span>
-        <span>60</span>
-        <span>80</span>
+        <span>30</span>
+        <span>50</span>
+        <span>70</span>
         <span>100+</span>
       </div>
     </div>
@@ -364,38 +365,36 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
 
+    const WIND_SCALE_MAX_KTS = 100;
+    const WIND_SCALE_STOPS = [
+      [0,   50,  0,   100],
+      [5,   30,  20,  160],
+      [10,  0,   90,  255],
+      [20,  0,   190, 255],
+      [30,  0,   230, 120],
+      [50,  255, 230, 0],
+      [70,  255, 110, 0],
+      [100, 255, 0,   180]
+    ];
+
     function getWindColorFromScale(kts) {
-  const maxKts = 100; // change if your scale goes higher (e.g. 120 or 140)
-  const clamped = Math.min(Math.max(kts, 0), maxKts);
+      const clamped = Math.min(Math.max(kts, 0), WIND_SCALE_MAX_KTS);
 
-  // [knots, r, g, b] — adjust RGB values to match your palette
-  const stops = [
-    [0,   50,  0,   100],
-    [5,   30,  20,  160],
-    [10,  0,   90,  255],
-    [20,  0,   190, 255],
-    [30,  0,   230, 120],
-    [50,  255, 230, 0],
-    [70,  255, 110, 0],
-    [100, 255, 0,   180]
-  ];
-
-  for (let i = 0; i < stops.length - 1; i++) {
-    const [k0, r0, g0, b0] = stops[i];
-    const [k1, r1, g1, b1] = stops[i + 1];
-    if (clamped >= k0 && clamped <= k1) {
-      const t = (clamped - k0) / (k1 - k0 || 1);
-      return {
-        r: Math.round(r0 + t * (r1 - r0)),
-        g: Math.round(g0 + t * (g1 - g0)),
-        b: Math.round(b0 + t * (b1 - b0))
-      };
+      for (let i = 0; i < WIND_SCALE_STOPS.length - 1; i++) {
+        const [k0, r0, g0, b0] = WIND_SCALE_STOPS[i];
+        const [k1, r1, g1, b1] = WIND_SCALE_STOPS[i + 1];
+        if (clamped >= k0 && clamped <= k1) {
+          const t = (clamped - k0) / (k1 - k0 || 1);
+          return {
+            r: Math.round(r0 + t * (r1 - r0)),
+            g: Math.round(g0 + t * (g1 - g0)),
+            b: Math.round(b0 + t * (b1 - b0))
+          };
+        }
+      }
+      const last = WIND_SCALE_STOPS[WIND_SCALE_STOPS.length - 1];
+      return { r: last[1], g: last[2], b: last[3] };
     }
-  }
-  const last = stops[stops.length - 1];
-  return { r: last[1], g: last[2], b: last[3] };
-}
-
 
     function sampleSyntheticWind(latDeg, lonDeg) {
       const u = Math.sin((latDeg * Math.PI) / 180.0 * 0.5) * 25.0 + Math.cos((lonDeg * Math.PI) / 180.0 * 0.2) * 15.0;
@@ -416,7 +415,7 @@
           const lonDeg = (x / 512) * 360;
           const wind = sampleSyntheticWind(latDeg, lonDeg);
           const kts = wind.speed * 1.94384;
-          const color = getWindColor0to100kts(kts);
+          const color = getWindColorFromScale(kts);
 
           const idx = (y * 512 + x) * 4;
           imgData.data[idx]     = color.r;
@@ -436,7 +435,7 @@
     }
 
     const globeGeo = new THREE.SphereGeometry(1.0, 128, 128);
-    const globeMat = new THREE.MeshBasicMaterial({ 
+    const globeMat = new THREE.MeshBasicMaterial({
       map: createFallbackCanvasTexture(),
       side: THREE.FrontSide
     });
@@ -633,7 +632,6 @@
 
     async function loadFrame(model, level, fxx) {
       const padFxx = String(fxx).padStart(3, '0');
-      // Subfolder targeting per model
       const basePath = `textures/${model}/${model}_${level}_${padFxx}`;
 
       try {
@@ -646,7 +644,6 @@
         }
         updateTimeUI();
 
-        // Background Image
         const bgImg = await new Promise((resolve, reject) => {
           const i = new Image();
           i.crossOrigin = 'anonymous';
@@ -661,7 +658,6 @@
         globeMat.map = bgTex;
         globeMat.needsUpdate = true;
 
-        // Vector UV Image
         const uvImg = await new Promise((resolve, reject) => {
           const i = new Image();
           i.crossOrigin = 'anonymous';
@@ -706,10 +702,10 @@
       if (wind) {
         const latStr = `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}`;
         const lonStr = `${lon360.toFixed(1)}°E`;
-        
+
         popCoords.innerText = `${latStr}, ${lonStr}`;
         popSpeed.innerText = `${wind.speed.toFixed(1)} m/s`;
-        
+
         const kmh = (wind.speed * 3.6).toFixed(1);
         const kts = (wind.speed * 1.94384).toFixed(1);
         popExtra.innerText = `${kmh} km/h | ${kts} kts`;
@@ -739,10 +735,10 @@
           let lonRad = Math.atan2(pt.z, -pt.x);
           if (lonRad < 0) lonRad += 2 * Math.PI;
 
-          inspectedPoint = { 
-            lat: latRad * (180 / Math.PI), 
-            lon360: lonRad * (180 / Math.PI), 
-            worldPos: intersects[0].point 
+          inspectedPoint = {
+            lat: latRad * (180 / Math.PI),
+            lon360: lonRad * (180 / Math.PI),
+            worldPos: intersects[0].point
           };
 
           pinMesh.position.copy(pt.multiplyScalar(1.012));
@@ -782,7 +778,7 @@
 
         for (let i = 0; i < particleCount; i++) {
           particleAges[i]++;
-          
+
           if (particleAges[i] >= particleMaxAges[i]) {
             resetParticle(i);
           }
@@ -799,7 +795,7 @@
           const effV = Math.sign(wind.v || 1.0) * Math.max(Math.abs(wind.v), 2.0);
 
           const cosLat = Math.max(0.05, Math.cos(headLat));
-          
+
           headLon += (effU * step) / cosLat;
           headLat += effV * step;
 
